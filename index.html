@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Clientes - Empresa</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 20px; background-color: #eef2f3; }
+        .container { max-width: 500px; margin: auto; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h2 { color: #2c3e50; text-align: center; margin-bottom: 20px; }
+        label { display: block; margin-top: 10px; font-weight: bold; color: #555; font-size: 14px; }
+        input { width: 100%; padding: 12px; margin-top: 5px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; outline: none; transition: border 0.3s; }
+        input:focus { border-color: #007bff; }
+        button { width: 100%; padding: 14px; margin-top: 15px; cursor: pointer; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; transition: 0.3s; }
+        .btn-save { background-color: #007bff; color: white; }
+        .btn-save:hover { background-color: #0056b3; }
+        .btn-whatsapp { background-color: #25D366; color: white; }
+        .btn-whatsapp:hover { background-color: #1ebe57; }
+        .btn-clear { background-color: #f8f9fa; color: #dc3545; border: 1px solid #dc3545; margin-top: 25px; font-size: 13px; }
+        #contador { margin-top: 15px; text-align: center; font-weight: bold; color: #333; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Registro de Clientes</h2>
+    
+    <label>Nombre y Apellidos</label>
+    <input type="text" id="nombre">
+
+    <label>Cédula o RUC (Solo números)</label>
+    <input type="text" id="cedula" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+
+    <label>Número Telefónico (Solo números)</label>
+    <input type="tel" id="telefono" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+
+    <label>Correo Electrónico</label>
+    <input type="email" id="correo">
+
+    <label>Dirección</label>
+    <input type="text" id="direccion">
+    
+    <button class="btn-save" onclick="guardarCliente()">💾 Guardar Cliente</button>
+    <button class="btn-whatsapp" onclick="enviarWhatsApp()">📱 Enviar Lista a WhatsApp</button>
+    
+    <div id="contador">Clientes registrados: 0</div>
+    
+    <button class="btn-clear" onclick="limpiarLista()">🗑️ Borrar base de datos local</button>
+</div>
+
+<script>
+    function guardarCliente() {
+        const cliente = {
+            nombre: document.getElementById('nombre').value.trim(),
+            cedula: document.getElementById('cedula').value.trim(),
+            telefono: document.getElementById('telefono').value.trim(),
+            correo: document.getElementById('correo').value.trim(),
+            direccion: document.getElementById('direccion').value.trim()
+        };
+
+        if (!cliente.nombre || !cliente.cedula) {
+            alert("Error: Nombre y Cédula son obligatorios.");
+            return;
+        }
+
+        let lista = JSON.parse(localStorage.getItem('clientes')) || [];
+        lista.push(cliente);
+        localStorage.setItem('clientes', JSON.stringify(lista));
+        
+        alert("¡Cliente guardado!");
+        limpiarCampos();
+        actualizarContador();
+    }
+
+    function enviarWhatsApp() {
+        let lista = JSON.parse(localStorage.getItem('clientes')) || [];
+        if (lista.length === 0) {
+            alert("No hay clientes registrados para enviar.");
+            return;
+        }
+
+        let mensaje = "*REPORTE DE CLIENTES*%0A---------------------------%0A";
+        lista.forEach((c, i) => {
+            mensaje += `*${i+1}. ${c.nombre}*%0AID: ${c.cedula}%0ATelf: ${c.telefono}%0AMail: ${c.correo}%0ADir: ${c.direccion}%0A---------------------------%0A`;
+        });
+
+        window.open(`https://wa.me/?text=${mensaje}`, '_blank');
+    }
+
+    function limpiarCampos() {
+        document.querySelectorAll('input').forEach(i => i.value = '');
+    }
+
+    function actualizarContador() {
+        let lista = JSON.parse(localStorage.getItem('clientes')) || [];
+        document.getElementById('contador').innerText = `Clientes registrados: ${lista.length}`;
+    }
+
+    function limpiarLista() {
+        if(confirm("¿Seguro que deseas borrar todos los registros?")) {
+            localStorage.removeItem('clientes');
+            actualizarContador();
+        }
+    }
+
+    actualizarContador();
+</script>
+
+</body>
+</html>
