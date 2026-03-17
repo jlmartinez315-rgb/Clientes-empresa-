@@ -3,108 +3,372 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gestión de Clientes - Empresa</title>
+    <title>Sistema Empresa - Gestión de Ventas</title>
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 20px; background-color: #eef2f3; }
-        .container { max-width: 500px; margin: auto; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
-        h2 { color: #2c3e50; text-align: center; margin-bottom: 20px; }
-        label { display: block; margin-top: 10px; font-weight: bold; color: #555; font-size: 14px; }
-        input { width: 100%; padding: 12px; margin-top: 5px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; outline: none; transition: border 0.3s; }
-        input:focus { border-color: #007bff; }
-        button { width: 100%; padding: 14px; margin-top: 15px; cursor: pointer; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; transition: 0.3s; }
-        .btn-save { background-color: #007bff; color: white; }
-        .btn-save:hover { background-color: #0056b3; }
-        .btn-whatsapp { background-color: #25D366; color: white; }
-        .btn-whatsapp:hover { background-color: #1ebe57; }
-        .btn-clear { background-color: #f8f9fa; color: #dc3545; border: 1px solid #dc3545; margin-top: 25px; font-size: 13px; }
-        #contador { margin-top: 15px; text-align: center; font-weight: bold; color: #333; }
+        :root { --primary: #007bff; --success: #128C7E; --warning: #f39c12; --danger: #dc3545; --dark: #333; --excel: #1D6F42; }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background-color: #f4f7f6; padding-bottom: 50px; }
+        .navbar { display: flex; background: var(--dark); position: sticky; top: 0; z-index: 100; }
+        .nav-btn { flex: 1; padding: 12px 5px; border: none; background: none; color: white; cursor: pointer; font-weight: bold; font-size: 11px; text-align: center; }
+        .nav-btn.active { background: var(--primary); border-bottom: 3px solid white; }
+        .container { max-width: 600px; margin: 20px auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .section { display: none; }
+        .section.active { display: block; }
+        label { display: block; margin-top: 10px; font-weight: bold; font-size: 13px; color: #555; }
+        input[type="text"], input[type="tel"], select { width: 100%; padding: 12px; margin-top: 5px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; }
+        button { width: 100%; padding: 14px; margin-top: 10px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; color: white; transition: 0.2s; }
+        .btn-add { background: var(--primary); }
+        .btn-excel { background: var(--excel); }
+        .btn-confirm { background: var(--success); margin-top: 20px; font-size: 18px; }
+        .card { border: 1px solid #eee; padding: 15px; border-radius: 8px; margin-top: 10px; background: #fff; position: relative; border-left: 5px solid var(--primary); }
+        .delete-x { position: absolute; top: 10px; right: 10px; color: var(--danger); cursor: pointer; font-weight: bold; font-size: 20px; }
+        #modalPedido { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; overflow-y: auto; }
+        .modal-content { background: white; width: 95%; max-width: 500px; margin: 20px auto; padding: 20px; border-radius: 12px; }
+        .total-visor { font-size: 24px; font-weight: bold; color: var(--success); text-align: right; margin-top: 15px; border-top: 2px solid #eee; padding-top: 10px; }
+        .item-carrito { background: #f9f9f9; padding: 10px; border-bottom: 1px solid #eee; font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
+        .btn-clear { background: transparent; color: var(--danger); border: 1px solid var(--danger); margin-top: 30px; font-size: 12px; }
+        .historial-caja { background: #fdfdfd; border: 1px solid #e0e0e0; padding: 10px; margin-top: 10px; border-radius: 6px; font-size: 13px; }
+        .input-cantidad { font-size: 20px !important; text-align: center; font-weight: bold; color: var(--primary); }
+        .grid-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+        
+        /* Estilos para los checks rápidos de talla */
+        .radio-group { display: flex; gap: 15px; margin-top: 5px; }
+        .radio-group label { display: flex; align-items: center; gap: 5px; background: #fff; padding: 10px 15px; border: 1px solid #ccc; border-radius: 8px; margin: 0; cursor: pointer; font-size: 15px; flex: 1; justify-content: center; }
+        .radio-group input[type="radio"] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+        .disabled-group { opacity: 0.5; pointer-events: none; background: #e0e0e0 !important; }
+        
+        /* Botón borrar item del carrito */
+        .btn-delete-item { color: red; cursor: pointer; font-size: 16px; margin-left: 10px; background: none; border: none; padding: 5px; }
     </style>
 </head>
 <body>
 
+<div class="navbar">
+    <button class="nav-btn active" onclick="showSection('prod-sec', this)">📦 PRODUCTOS</button>
+    <button class="nav-btn" onclick="showSection('cli-reg-sec', this)">➕ NUEVO CLIENTE</button>
+    <button class="nav-btn" id="btn-tab-list" onclick="showSection('cli-list-sec', this)">📊 HISTORIAL Y PEDIDOS</button>
+</div>
+
 <div class="container">
-    <h2>Registro de Clientes</h2>
-    
-    <label>Nombre y Apellidos</label>
-    <input type="text" id="nombre">
+    <div id="prod-sec" class="section active">
+        <h2>📦 Precios Base (Por unidad)</h2>
+        <div id="lista-productos"></div>
+    </div>
 
-    <label>Cédula o RUC (Solo números)</label>
-    <input type="text" id="cedula" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+    <div id="cli-reg-sec" class="section">
+        <h2>👥 Registrar Nuevo Cliente</h2>
+        <label>Nombre y Apellidos</label>
+        <input type="text" id="c-nombre" placeholder="Nombre completo">
+        
+        <label>Razón Social</label>
+        <input type="text" id="c-rs" placeholder="Nombre de la empresa">
 
-    <label>Número Telefónico (Solo números)</label>
-    <input type="tel" id="telefono" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+        <label>Cédula o RUC (Solo números)</label>
+        <input type="tel" id="c-id" placeholder="ID fiscal" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
 
-    <label>Correo Electrónico</label>
-    <input type="email" id="correo">
+        <label>Teléfono (Solo números)</label>
+        <input type="tel" id="c-telf" placeholder="Número celular" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
 
-    <label>Dirección</label>
-    <input type="text" id="direccion">
-    
-    <button class="btn-save" onclick="guardarCliente()">💾 Guardar Cliente</button>
-    <button class="btn-whatsapp" onclick="enviarWhatsApp()">📱 Enviar Lista a WhatsApp</button>
-    
-    <div id="contador">Clientes registrados: 0</div>
-    
-    <button class="btn-clear" onclick="limpiarLista()">🗑️ Borrar base de datos local</button>
+        <label>Dirección</label>
+        <input type="text" id="c-dir" placeholder="Ciudad / Calle">
+
+        <button class="btn-add" onclick="guardarCliente()" style="font-size: 16px; padding: 18px;">💾 GUARDAR CLIENTE</button>
+    </div>
+
+    <div id="cli-list-sec" class="section">
+        <h2>📊 Historial de Clientes</h2>
+        
+        <div class="grid-botones">
+            <button style="background:var(--success); margin-top:0;" onclick="enviarWhatsApp()">📱 WhatsApp Clientes</button>
+            <button class="btn-excel" style="margin-top:0;" onclick="exportarExcel()">📊 Exportar Excel</button>
+        </div>
+
+        <div id="lista-clientes"></div>
+        
+        <button class="btn-clear" onclick="limpiarTodo()">⚠️ Borrar toda la base de datos (Reiniciar)</button>
+    </div>
+</div>
+
+<div id="modalPedido">
+    <div class="modal-content">
+        <h3>Cargar Venta</h3>
+        <label>PAGO:</label>
+        <select id="tipoPago"><option value="CONTADO">CONTADO</option><option value="CREDITO">CRÉDITO</option></select>
+        
+        <div style="background:#eef2f3; padding:15px; border-radius:8px; margin-top:15px;">
+            <label>PRODUCTO:</label>
+            <select id="selProd" onchange="ajustarTalla();"></select>
+            
+            <label>COLOR:</label>
+            <select id="selColor">
+                <option value="EUROCOLOR">EUROCOLOR</option><option value="GRAFITO">GRAFITO</option>
+                <option value="TROPICAL">TROPICAL</option><option value="NEGRO">NEGRO</option>
+                <option value="ANTILOPE">ANTILOPE</option><option value="PLATA">PLATA</option>
+                <option value="PLATINO">PLATINO</option><option value="NEBLINA">NEBLINA</option>
+            </select>
+            
+            <label>TALLA:</label>
+            <div class="radio-group" id="tallaGroup">
+                <label><input type="radio" name="talla" value="S-M" checked> S-M</label>
+                <label><input type="radio" name="talla" value="L-XL"> L-XL</label>
+            </div>
+            
+            <label>CANTIDAD (Ingresa número):</label>
+            <input type="tel" id="selCant" class="input-cantidad" value="1" oninput="this.value = this.value.replace(/[^0-9]/g, '');" placeholder="Ej: 12">
+            
+            <button class="btn-add" onclick="agregarAlCarrito()">+ Añadir a esta venta</button>
+        </div>
+
+        <h4>Resumen de la orden:</h4>
+        <div id="resumenVenta"></div>
+        <div class="total-visor" id="totalVisor">Total: $0.00</div>
+        
+        <button class="btn-confirm" onclick="finalizarVenta()">✅ GUARDAR VENTA</button>
+        <button style="background:#666; margin-top:10px;" onclick="cerrarModal()">CANCELAR</button>
+    </div>
 </div>
 
 <script>
-    function guardarCliente() {
-        const cliente = {
-            nombre: document.getElementById('nombre').value.trim(),
-            cedula: document.getElementById('cedula').value.trim(),
-            telefono: document.getElementById('telefono').value.trim(),
-            correo: document.getElementById('correo').value.trim(),
-            direccion: document.getElementById('direccion').value.trim()
-        };
+    // BASE DE DATOS DE PRODUCTOS
+    const productosBase = [
+        { nombre: "Soporte 40", contado: 1.9783, credito: 2.1508 },
+        { nombre: "Sport", contado: 1.1575, credito: 1.2117 },
+        { nombre: "Pantalón", contado: 1.1508, credito: 1.2117 }
+    ];
 
-        if (!cliente.nombre || !cliente.cedula) {
-            alert("Error: Nombre y Cédula son obligatorios.");
-            return;
-        }
+    localStorage.setItem('prods', JSON.stringify(productosBase));
 
-        let lista = JSON.parse(localStorage.getItem('clientes')) || [];
-        lista.push(cliente);
-        localStorage.setItem('clientes', JSON.stringify(lista));
-        
-        alert("¡Cliente guardado!");
-        limpiarCampos();
-        actualizarContador();
+    let carrito = [];
+    let clienteIdx = null;
+
+    function showSection(id, btn) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        btn.classList.add('active');
+        if(id === 'cli-list-sec') renderClis();
+        if(id === 'prod-sec') renderProds();
     }
 
-    function enviarWhatsApp() {
-        let lista = JSON.parse(localStorage.getItem('clientes')) || [];
-        if (lista.length === 0) {
-            alert("No hay clientes registrados para enviar.");
+    function renderProds() {
+        const p = JSON.parse(localStorage.getItem('prods'));
+        const cont = document.getElementById('lista-productos');
+        cont.innerHTML = '';
+        p.forEach(i => cont.innerHTML += `<div class="card">
+            <strong>${i.nombre}</strong><br>
+            <small style="color:green;">Contado: $${i.contado.toFixed(4)}</small> | 
+            <small style="color:red;">Crédito: $${i.credito.toFixed(4)}</small>
+        </div>`);
+    }
+
+    function guardarCliente() {
+        const nombre = document.getElementById('c-nombre').value.trim();
+        const idCli = document.getElementById('c-id').value.trim();
+        const rs = document.getElementById('c-rs').value.trim();
+        
+        if(!nombre || !idCli) {
+            alert("Nombre y Cédula son obligatorios");
             return;
         }
 
-        let mensaje = "*REPORTE DE CLIENTES*%0A---------------------------%0A";
-        lista.forEach((c, i) => {
-            mensaje += `*${i+1}. ${c.nombre}*%0AID: ${c.cedula}%0ATelf: ${c.telefono}%0AMail: ${c.correo}%0ADir: ${c.direccion}%0A---------------------------%0A`;
+        let clientes = JSON.parse(localStorage.getItem('clis')) || [];
+        clientes.push({
+            nombre: nombre, rs: rs, id: idCli,
+            telf: document.getElementById('c-telf').value.trim(),
+            dir: document.getElementById('c-dir').value.trim(),
+            ventas: []
         });
 
-        window.open(`https://wa.me/?text=${mensaje}`, '_blank');
+        localStorage.setItem('clis', JSON.stringify(clientes));
+        ['c-nombre', 'c-rs', 'c-id', 'c-telf', 'c-dir'].forEach(id => document.getElementById(id).value = '');
+        
+        showSection('cli-list-sec', document.getElementById('btn-tab-list'));
     }
 
-    function limpiarCampos() {
-        document.querySelectorAll('input').forEach(i => i.value = '');
+    function renderClis() {
+        const clis = JSON.parse(localStorage.getItem('clis')) || [];
+        const cont = document.getElementById('lista-clientes');
+        cont.innerHTML = '';
+        
+        if(clis.length === 0) {
+            cont.innerHTML = '<p style="color:#666; font-size:14px; text-align:center; padding: 20px;">Aún no hay clientes registrados.</p>';
+            return;
+        }
+
+        clis.forEach((c, i) => {
+            if(!c.ventas) c.ventas = [];
+            let total = c.ventas.reduce((s, v) => s + v.total, 0);
+            
+            let historialHTML = '';
+            if(c.ventas.length > 0) {
+                historialHTML = `<div class="historial-caja"><strong>📦 Pedidos realizados:</strong><br>`;
+                c.ventas.forEach(v => {
+                    historialHTML += `<div style="margin-top:5px; border-bottom:1px dashed #ccc; padding-bottom:5px;">
+                        <span style="color:var(--primary); font-weight:bold;">${v.tipo} - $${v.total.toFixed(2)}</span><br>`;
+                    v.items.forEach(it => {
+                        let tallaTxt = it.talla === "N/A" ? "" : ` Talla ${it.talla}`;
+                        historialHTML += `• ${it.cant}x ${it.prod} (${it.color}${tallaTxt})<br>`;
+                    });
+                    historialHTML += `</div>`;
+                });
+                historialHTML += `</div>`;
+            }
+
+            cont.innerHTML += `<div class="card">
+                <span class="delete-x" onclick="eliminarCli(${i})">×</span>
+                <strong>${c.nombre}</strong><br>
+                <small>R. Social: ${c.rs || 'N/A'} | ID: ${c.id}</small><br>
+                <button style="background:var(--warning); margin-top:10px;" onclick="abrirVenta(${i})">🛒 NUEVA VENTA</button>
+                <div style="font-size:14px; color:green; margin-top:10px;"><b>Total Vendido: $${total.toFixed(2)}</b></div>
+                ${historialHTML}
+            </div>`;
+        });
     }
 
-    function actualizarContador() {
-        let lista = JSON.parse(localStorage.getItem('clientes')) || [];
-        document.getElementById('contador').innerText = `Clientes registrados: ${lista.length}`;
+    function abrirVenta(i) {
+        clienteIdx = i;
+        carrito = [];
+        actualizarCarritoUI();
+        const p = JSON.parse(localStorage.getItem('prods'));
+        const sel = document.getElementById('selProd');
+        sel.innerHTML = p.map(x => `<option value="${x.nombre}" data-contado="${x.contado}" data-credito="${x.credito}">${x.nombre}</option>`).join('');
+        document.getElementById('selCant').value = "1";
+        ajustarTalla(); 
+        document.getElementById('modalPedido').style.display = 'block';
     }
 
-    function limpiarLista() {
-        if(confirm("¿Seguro que deseas borrar todos los registros?")) {
-            localStorage.removeItem('clientes');
-            actualizarContador();
+    function ajustarTalla() {
+        const prod = document.getElementById('selProd').value;
+        const group = document.getElementById('tallaGroup');
+        const radios = document.getElementsByName('talla');
+        
+        if(prod === "Sport") {
+            group.classList.add('disabled-group');
+            radios.forEach(r => r.checked = false);
+        } else {
+            group.classList.remove('disabled-group');
+            if(!document.querySelector('input[name="talla"]:checked')) {
+                radios[0].checked = true; 
+            }
         }
     }
 
-    actualizarContador();
-</script>
+    function agregarAlCarrito() {
+        const sel = document.getElementById('selProd');
+        const tipo = document.getElementById('tipoPago').value;
+        const precio = tipo === "CONTADO" ? sel.options[sel.selectedIndex].dataset.contado : sel.options[sel.selectedIndex].dataset.credito;
+        const cant = parseInt(document.getElementById('selCant').value);
+        
+        if(!cant || cant <= 0) return alert("Ingresa una cantidad válida.");
 
+        let tallaSelec = "N/A";
+        if(sel.value !== "Sport") {
+            const radioMarcado = document.querySelector('input[name="talla"]:checked');
+            if(!radioMarcado) return alert("Por favor, selecciona una talla.");
+            tallaSelec = radioMarcado.value;
+        }
+
+        carrito.push({
+            prod: sel.value, 
+            color: document.getElementById('selColor').value,
+            talla: tallaSelec, 
+            cant: cant,
+            subtotal: parseFloat(precio) * cant
+        });
+        
+        document.getElementById('selCant').value = "1";
+        actualizarCarritoUI();
+    }
+
+    // NUEVA FUNCIÓN PARA ELIMINAR ITEM DEL CARRITO ANTES DE GUARDAR
+    function eliminarItemCarrito(index) {
+        carrito.splice(index, 1);
+        actualizarCarritoUI();
+    }
+
+    function actualizarCarritoUI() {
+        const cont = document.getElementById('resumenVenta');
+        let total = 0;
+        
+        if(carrito.length === 0) {
+            cont.innerHTML = '<p style="color:#888; font-size:13px; text-align:center;">No hay productos en la orden actual.</p>';
+        } else {
+            cont.innerHTML = carrito.map((item, index) => {
+                total += item.subtotal;
+                let tallaVisual = item.talla === "N/A" ? "" : ` ${item.talla}`;
+                return `<div class="item-carrito">
+                    <div style="flex:1;">
+                        <strong>${item.cant}x ${item.prod}</strong><br>
+                        <small style="color:#555;">${item.color}${tallaVisual}</small>
+                    </div>
+                    <div style="display:flex; align-items:center;">
+                        <strong>$${item.subtotal.toFixed(2)}</strong>
+                        <button class="btn-delete-item" onclick="eliminarItemCarrito(${index})">❌</button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+        document.getElementById('totalVisor').innerText = `Total: $${total.toFixed(2)}`;
+    }
+
+    function finalizarVenta() {
+        if(carrito.length === 0) return alert("Agregue productos a la lista primero");
+        let clis = JSON.parse(localStorage.getItem('clis'));
+        let totalVenta = carrito.reduce((s, item) => s + item.subtotal, 0);
+        
+        if(!clis[clienteIdx].ventas) clis[clienteIdx].ventas = [];
+        clis[clienteIdx].ventas.push({ tipo: document.getElementById('tipoPago').value, items: [...carrito], total: totalVenta });
+        
+        localStorage.setItem('clis', JSON.stringify(clis));
+        cerrarModal(); renderClis();
+    }
+
+    function cerrarModal() { document.getElementById('modalPedido').style.display = 'none'; }
+    function eliminarCli(i) { if(confirm("¿Borrar cliente y todo su historial de pedidos?")) { let c = JSON.parse(localStorage.getItem('clis')); c.splice(i, 1); localStorage.setItem('clis', JSON.stringify(c)); renderClis(); } }
+    function limpiarTodo() { if(confirm("⚠️ ¿Estás seguro? Esto borrará TODOS los clientes y ventas para siempre.")) { localStorage.removeItem('clis'); renderClis(); } }
+
+    function enviarWhatsApp() {
+        const clis = JSON.parse(localStorage.getItem('clis')) || [];
+        if(clis.length === 0) return alert("No hay clientes registrados.");
+        
+        let msg = "*DIRECTORIO DE CLIENTES*%0A---------------------------%0A";
+        clis.forEach(c => {
+            msg += `👤 *Nombre:* ${c.nombre}%0A`;
+            msg += `🏢 *R. Social:* ${c.rs || 'N/A'}%0A`;
+            msg += `🆔 *RUC/CI:* ${c.id}%0A`;
+            msg += `📞 *Telf:* ${c.telf}%0A`;
+            msg += `📍 *Dir:* ${c.dir}%0A---------------------------%0A`;
+        });
+        
+        window.open(`https://wa.me/?text=${msg}`, '_blank');
+    }
+
+    function exportarExcel() {
+        const clis = JSON.parse(localStorage.getItem('clis')) || [];
+        if(clis.length === 0) return alert("No hay datos para exportar");
+        
+        let csv = "\uFEFFCliente;Razon Social;RUC/CI;Telefono;Direccion;Tipo Pago;Producto;Color;Talla;Cantidad;Total Pedido\n";
+        
+        clis.forEach(c => {
+            if(c.ventas && c.ventas.length > 0) {
+                c.ventas.forEach(v => {
+                    v.items.forEach(it => {
+                        csv += `${c.nombre};${c.rs};${c.id};${c.telf};${c.dir};${v.tipo};${it.prod};${it.color};${it.talla};${it.cant};$${v.total.toFixed(2)}\n`;
+                    });
+                });
+            } else {
+                csv += `${c.nombre};${c.rs};${c.id};${c.telf};${c.dir};SIN VENTAS;;;;;\n`;
+            }
+        });
+        
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement("a");
+        link.setAttribute("href", URL.createObjectURL(blob));
+        link.setAttribute("download", "Reporte_Clientes_Pedidos.csv");
+        link.click();
+    }
+
+    renderProds();
+    renderClis();
+</script>
 </body>
 </html>
