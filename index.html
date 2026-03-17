@@ -14,7 +14,7 @@
         .section { display: none; }
         .section.active { display: block; }
         label { display: block; margin-top: 10px; font-weight: bold; font-size: 13px; color: #555; }
-        input[type="text"], input[type="tel"], select { width: 100%; padding: 12px; margin-top: 5px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; }
+        input[type="text"], input[type="tel"], input[type="email"], select { width: 100%; padding: 12px; margin-top: 5px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; }
         button { width: 100%; padding: 14px; margin-top: 10px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; color: white; transition: 0.2s; }
         .btn-add { background: var(--primary); }
         .btn-excel { background: var(--excel); }
@@ -30,13 +30,10 @@
         .input-cantidad { font-size: 20px !important; text-align: center; font-weight: bold; color: var(--primary); }
         .grid-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
         
-        /* Estilos para los checks rápidos de talla */
         .radio-group { display: flex; gap: 15px; margin-top: 5px; }
         .radio-group label { display: flex; align-items: center; gap: 5px; background: #fff; padding: 10px 15px; border: 1px solid #ccc; border-radius: 8px; margin: 0; cursor: pointer; font-size: 15px; flex: 1; justify-content: center; }
         .radio-group input[type="radio"] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
         .disabled-group { opacity: 0.5; pointer-events: none; background: #e0e0e0 !important; }
-        
-        /* Botón borrar item del carrito */
         .btn-delete-item { color: red; cursor: pointer; font-size: 16px; margin-left: 10px; background: none; border: none; padding: 5px; }
     </style>
 </head>
@@ -56,20 +53,24 @@
 
     <div id="cli-reg-sec" class="section">
         <h2>👥 Registrar Nuevo Cliente</h2>
+        
         <label>Nombre y Apellidos</label>
-        <input type="text" id="c-nombre" placeholder="Nombre completo">
+        <input type="text" id="c-nombre" placeholder="NOMBRE COMPLETO" oninput="this.value = this.value.toUpperCase()">
         
         <label>Razón Social</label>
-        <input type="text" id="c-rs" placeholder="Nombre de la empresa">
+        <input type="text" id="c-rs" placeholder="NOMBRE DE LA EMPRESA" oninput="this.value = this.value.toUpperCase()">
 
         <label>Cédula o RUC (Solo números)</label>
-        <input type="tel" id="c-id" placeholder="ID fiscal" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+        <input type="tel" id="c-id" placeholder="ID FISCAL" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
 
         <label>Teléfono (Solo números)</label>
-        <input type="tel" id="c-telf" placeholder="Número celular" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+        <input type="tel" id="c-telf" placeholder="NÚMERO CELULAR" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+
+        <label>Correo Electrónico</label>
+        <input type="email" id="c-email" placeholder="ejemplo@correo.com">
 
         <label>Dirección</label>
-        <input type="text" id="c-dir" placeholder="Ciudad / Calle">
+        <input type="text" id="c-dir" placeholder="CIUDAD / CALLE" oninput="this.value = this.value.toUpperCase()">
 
         <button class="btn-add" onclick="guardarCliente()" style="font-size: 16px; padding: 18px;">💾 GUARDAR CLIENTE</button>
     </div>
@@ -128,7 +129,6 @@
 </div>
 
 <script>
-    // BASE DE DATOS DE PRODUCTOS
     const productosBase = [
         { nombre: "Soporte 40", contado: 1.9783, credito: 2.1508 },
         { nombre: "Sport", contado: 1.1575, credito: 1.2117 },
@@ -164,6 +164,7 @@
         const nombre = document.getElementById('c-nombre').value.trim();
         const idCli = document.getElementById('c-id').value.trim();
         const rs = document.getElementById('c-rs').value.trim();
+        const email = document.getElementById('c-email').value.trim();
         
         if(!nombre || !idCli) {
             alert("Nombre y Cédula son obligatorios");
@@ -174,12 +175,13 @@
         clientes.push({
             nombre: nombre, rs: rs, id: idCli,
             telf: document.getElementById('c-telf').value.trim(),
+            email: email,
             dir: document.getElementById('c-dir').value.trim(),
             ventas: []
         });
 
         localStorage.setItem('clis', JSON.stringify(clientes));
-        ['c-nombre', 'c-rs', 'c-id', 'c-telf', 'c-dir'].forEach(id => document.getElementById(id).value = '');
+        ['c-nombre', 'c-rs', 'c-id', 'c-telf', 'c-email', 'c-dir'].forEach(id => document.getElementById(id).value = '');
         
         showSection('cli-list-sec', document.getElementById('btn-tab-list'));
     }
@@ -217,6 +219,7 @@
                 <span class="delete-x" onclick="eliminarCli(${i})">×</span>
                 <strong>${c.nombre}</strong><br>
                 <small>R. Social: ${c.rs || 'N/A'} | ID: ${c.id}</small><br>
+                <small>Correo: ${c.email || 'N/A'}</small><br>
                 <button style="background:var(--warning); margin-top:10px;" onclick="abrirVenta(${i})">🛒 NUEVA VENTA</button>
                 <div style="font-size:14px; color:green; margin-top:10px;"><b>Total Vendido: $${total.toFixed(2)}</b></div>
                 ${historialHTML}
@@ -279,7 +282,6 @@
         actualizarCarritoUI();
     }
 
-    // NUEVA FUNCIÓN PARA ELIMINAR ITEM DEL CARRITO ANTES DE GUARDAR
     function eliminarItemCarrito(index) {
         carrito.splice(index, 1);
         actualizarCarritoUI();
@@ -332,11 +334,12 @@
         
         let msg = "*DIRECTORIO DE CLIENTES*%0A---------------------------%0A";
         clis.forEach(c => {
-            msg += `👤 *Nombre:* ${c.nombre}%0A`;
-            msg += `🏢 *R. Social:* ${c.rs || 'N/A'}%0A`;
-            msg += `🆔 *RUC/CI:* ${c.id}%0A`;
-            msg += `📞 *Telf:* ${c.telf}%0A`;
-            msg += `📍 *Dir:* ${c.dir}%0A---------------------------%0A`;
+            msg += `*Nombre:* ${c.nombre}%0A`;
+            msg += `*R. Social:* ${c.rs || 'N/A'}%0A`;
+            msg += `*RUC/CI:* ${c.id}%0A`;
+            msg += `*Telf:* ${c.telf}%0A`;
+            msg += `*Correo:* ${c.email || 'N/A'}%0A`;
+            msg += `*Dir:* ${c.dir}%0A---------------------------%0A`;
         });
         
         window.open(`https://wa.me/?text=${msg}`, '_blank');
@@ -346,17 +349,17 @@
         const clis = JSON.parse(localStorage.getItem('clis')) || [];
         if(clis.length === 0) return alert("No hay datos para exportar");
         
-        let csv = "\uFEFFCliente;Razon Social;RUC/CI;Telefono;Direccion;Tipo Pago;Producto;Color;Talla;Cantidad;Total Pedido\n";
+        let csv = "\uFEFFCliente;Razon Social;RUC/CI;Telefono;Correo;Direccion;Tipo Pago;Producto;Color;Talla;Cantidad;Total Pedido\n";
         
         clis.forEach(c => {
             if(c.ventas && c.ventas.length > 0) {
                 c.ventas.forEach(v => {
                     v.items.forEach(it => {
-                        csv += `${c.nombre};${c.rs};${c.id};${c.telf};${c.dir};${v.tipo};${it.prod};${it.color};${it.talla};${it.cant};$${v.total.toFixed(2)}\n`;
+                        csv += `${c.nombre};${c.rs};${c.id};${c.telf};${c.email || ''};${c.dir};${v.tipo};${it.prod};${it.color};${it.talla};${it.cant};$${v.total.toFixed(2)}\n`;
                     });
                 });
             } else {
-                csv += `${c.nombre};${c.rs};${c.id};${c.telf};${c.dir};SIN VENTAS;;;;;\n`;
+                csv += `${c.nombre};${c.rs};${c.id};${c.telf};${c.email || ''};${c.dir};SIN VENTAS;;;;;\n`;
             }
         });
         
